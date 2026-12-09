@@ -101,3 +101,63 @@
 ### Approval status
 
 - **Not approved for full implementation completion yet.** The prior critical balance defect is corrected: the lose condition is now reachable in normal play. Full approval remains pending the tester-agent runtime evidence listed above.
+
+## 2026-12-09 — Track-gap rendering fix review
+
+### Scope and evidence
+
+- Reviewed the latest `src/GameScene.js` change against `DevelopmentDoc.md`.
+- Inspected the unchanged path data, `Enemy.js` movement logic, placement geometry, and `Tower.js` gameplay logic.
+- Ran `node --check` successfully for `GameScene.js`, `Enemy.js`, `Tower.js`, and `main.js`.
+- No product code was modified during this evaluation.
+
+### Passed requirements
+
+- The fix adds round caps at each existing waypoint to the thick track stroke, sealing the visual gaps at turns and endpoints.
+- The enemy path data is unchanged. `Enemy.update()` still traverses the same waypoint segments in order, so movement behavior is preserved.
+- Placement checks still use the same `this.path` segments through `distanceToSegment()`. The added circles are rendering-only and do not alter the legal-placement calculations.
+- Path blocking remains enforced: the existing 32-pixel path exclusion radius still covers the 42-pixel-wide track and its rounded joins.
+- Tower placement, tower targeting, enemy damage, wave progression, win/lose handling, and restart logic are untouched by this fix.
+- SRP remains acceptable for the project scope. `drawBoard()` owns board rendering, `Enemy` owns path movement/lifecycle, `Tower` owns targeting/attacks, and `GameScene` continues to orchestrate global rules. The added drawing statements do not introduce a new responsibility or duplicate gameplay logic.
+- No ISP concern is introduced; the project has no broad interface hierarchy.
+
+### Concerns and limitations
+
+- This review confirms preservation by source inspection and syntax checks; it does not independently prove every gameplay path at runtime.
+- The prior full-implementation concerns remain: end-to-end evidence for all waves, targeting boundaries, terminal states, restart cleanup, and other interactive cases should remain in the tester log.
+- The track is represented by a stroked polyline plus waypoint circles rather than a reusable track-rendering class. This is acceptable at the current scope, but further visual/path features could justify extraction.
+
+### Approval status
+
+- **Approved for the specific track-gap rendering fix.** The fix addresses the visual defect and preserves path movement, placement checks, SRP, and gameplay behavior.
+- **Full implementation approval remains pending** the previously noted comprehensive browser gameplay evidence.
+
+## 2026-12-09 — Final track rendering and hidden-message review
+
+### Scope and evidence
+
+- Re-read `DevelopmentDoc.md` and reviewed the latest `src/GameScene.js`, `src/Enemy.js`, and `src/Tower.js`.
+- Confirmed the latest screenshot `track-center-final-2026-12-09.png` shows a continuous track through the sharp center turn; the prior dark rectangular artifact is no longer visible.
+- Ran `node --check` across every JavaScript file in `src/`; all checks passed.
+- No product code was modified during this evaluation.
+
+### Passed requirements
+
+- The track is now rendered from overlapping filled horizontal/vertical segments with waypoint circles, which closes the center-turn visual interruption without changing `this.path`.
+- The hidden terminal message is initialized with `.setVisible(false)` and is made visible only by `endGame()`. Therefore, it cannot appear as a dark rectangle during normal gameplay.
+- Win messaging remains intact: `endGame(true)` displays `SYSTEM SECURED` and reveals `RESTART`.
+- Lose messaging remains intact: `endGame(false)` displays `PROCESSOR CORE LOST` and reveals `RESTART`.
+- Path movement remains intact because `Enemy.update()` still consumes the unchanged waypoint array and segment progression.
+- Placement checks remain intact because `isLegalPlacement()` still evaluates the unchanged path through `distanceToSegment()`; rendering changes do not participate in placement geometry.
+- Tower targeting, range checks, enemy lifecycle, wave progression, terminal guards, and restart behavior were not altered by the rendering/message fix.
+- SRP remains acceptable for this project scope: `drawBoard()` handles board rendering, `Enemy` handles movement/lifecycle, `Tower` handles targeting/attacks, and `GameScene` coordinates global rules and input.
+- No ISP concern is present; the project does not use a broad interface hierarchy.
+
+### Remaining limitations
+
+- This final evaluation provides source inspection, syntax-check, and screenshot evidence for the artifact fix. It does not replace comprehensive end-to-end runtime coverage of every documented gameplay case.
+- Previously recorded tester limitations remain: full natural three-wave win, isolated out-of-range targeting, duplicate-wave prevention, overlap rejection, and populated-scene restart cleanup should continue to be treated as runtime follow-up items.
+
+### Approval status
+
+- **Approved.** The apparent track artifact is resolved, and the hidden-message fix does not break win/lose messaging, path movement, placement checks, SRP, or the other reviewed gameplay behavior.

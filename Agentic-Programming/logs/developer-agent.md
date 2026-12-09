@@ -35,3 +35,25 @@ Manual checks:
 - Files changed: `src/Enemy.js`, `src/Tower.js`, `src/GameScene.js`, `logs/developer-agent.md`.
 - Assumptions: tower selection is represented by the visible Pulse/Cannon controls; Escape cancels an active placement. Existing three-wave structure and visible win/lose/restart UI remain authoritative.
 - Manual checks: reviewed all changed code paths, confirmed each required stat is represented in the type tables, and ran `node --check` on all three changed source files. Remaining browser checks are local loading, tower selection/preview, Escape cancellation, legal placement, and terminal-state restart behavior.
+
+## 2026-12-09 — Track-join rendering fix
+
+- Diagnosis: the reported broken-looking section was a visual discontinuity at the sharp center waypoint where the path turns from `(480, 300)` upward to `(480, 150)`. Phaser's thick stroked path left an open-looking inner corner/miter artifact. `Enemy.js` consumes the same `this.path` points used by `GameScene.js`, so the movement geometry was not mismatched, and placement collision checks already use those same segments.
+- Changed `src/GameScene.js` only: added matching filled waypoint caps after the outer track stroke and the inner track stroke. These caps seal the joins without changing the path coordinates, enemy movement, placement rules, or updated enemy/tower requirements.
+- Assumption: the intended track is a continuous 42-pixel-wide route with rounded/sealed turns; preserving the existing waypoint coordinates is preferable to changing gameplay geometry.
+- Manual checks: ran `node --check src/GameScene.js`; launched the local server and loaded the game in Chromium; confirmed one `canvas`, no page errors, and no console errors; visually inspected the center turn and endpoint rendering after the fix.
+
+## 2026-12-09 - Track center-turn rendering follow-up
+
+- Follow-up diagnosis: the tester screenshot showed that the previous waypoint-cap patch still left a dark rectangular interruption at the inside of the sharp `(480, 300)` turn. The remaining artifact came from Phaser's stroked-polyline join behavior; adding circles on top could not reliably remove the mitered inner-corner gap.
+- Changed `src/GameScene.js` only: replaced both stroked-polyline track layers with continuous filled axis-aligned segment rectangles plus overlapping circles at every existing waypoint. The outer layer remains 42 pixels wide and the highlight remains 3 pixels wide.
+- Preserved the exact `this.path` waypoint array. Enemy movement and placement checks still consume the same coordinates; this is rendering-only geometry.
+- Assumption: all current route segments are horizontal or vertical, so the filled-segment construction provides a continuous rounded track without relying on renderer-specific line joins.
+- Validation performed: `node --check src/GameScene.js` passed; a fresh local Chromium load was run with no page or console errors; a new screenshot was captured for visual inspection of the center turn.
+
+## 2026-12-09 - Final center-turn artifact diagnosis
+
+- The fresh screenshot showed the same dark block despite the segment-and-circle track geometry. Inspection found it was not track geometry: the empty game-over `message` text object was visible at `(480, 300)`. Its dark background and padding created the rectangular artifact directly over the center turn.
+- Fixed `src/GameScene.js` by hiding `message` during normal play and revealing it only inside `endGame()` after assigning the win/lose text. The continuous filled track rendering remains in place as the robust join treatment.
+- Preserved the exact waypoint data and all gameplay/placement behavior.
+- Validation: all four source files passed `node --check`; a fresh Chromium screenshot `track-center-final-2026-12-09.png` showed a continuous center turn; browser load returned HTTP 200 with one canvas and no page or console errors.

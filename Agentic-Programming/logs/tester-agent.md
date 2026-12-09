@@ -72,3 +72,46 @@
 
 - Runtime verification of `coreHealth === 25`, terminal messages, and restart reset remains blocked by the game instance not being exposed to the test harness. The `25` initialization and terminal/restart implementation were verified by source inspection only.
 - Natural three-wave win/lose balance and full gameplay behavior remain outside this focused follow-up.
+
+## 2026-12-09 — track-gap fix verification
+
+- Scope: verify the latest track rendering change in `GameScene.js`. Product source files were not modified.
+- Syntax command: `Get-ChildItem -Path src -Filter *.js -File | ForEach-Object { node --check $_.FullName }`
+  - Actual: passed; `Enemy.js`, `GameScene.js`, `Tower.js`, and `main.js` all parsed successfully.
+- Server command: `python -m http.server 8000`
+  - Actual: started successfully from `Agentic-Programming`.
+- Playwright smoke command: launched Chromium headlessly, opened `http://127.0.0.1:8000/index.html`, waited for network idle plus 1200 ms, collected page/console errors, and saved `tester-track-gap-2026-12-09.png`.
+  - Actual: HTTP `200`; title `Circuit Defense`; one canvas with dimensions `960x600`; page errors `0`; console errors `0`.
+- Screenshot inspection: opened `tester-track-gap-2026-12-09.png` for visual review.
+  - The track is visibly rendered and the outer turns appear continuous.
+  - The sharp center turn around `(480,300)` still shows a dark rectangular interruption/inside-corner artifact in the track stroke. This means the latest fix is not visually confirmed as fully resolved.
+- Cleanup: stopped the temporary Python server and verified that port `8000` was no longer listening.
+
+### Track-fix verification result and limitations
+
+- Automated loading result: passed.
+- Syntax result: passed.
+- Browser/page error result: passed with no errors.
+- Visual track-gap result: not fully passed; the center-turn artifact remains visible in the screenshot and needs developer follow-up.
+- Screenshot was inspected manually; no pixel-level image-diff or geometric continuity assertion was implemented.
+
+## 2026-12-09 — final track-fix smoke verification
+
+- Scope: final verification of the latest track rendering fix. Product code was not modified.
+- Syntax command: `Get-ChildItem -Path src -Filter *.js -File | ForEach-Object { node --check $_.FullName }`
+  - Actual: passed; all source files parsed successfully.
+- Server command: `python -m http.server 8000`
+  - Actual: started successfully from `Agentic-Programming`.
+- Playwright smoke test: launched headless Chromium, opened `http://127.0.0.1:8000/index.html`, waited for network idle plus 1200 ms, collected page/console errors, and saved `tester-track-final-2026-12-09.png`.
+  - Actual: HTTP `200`; title `Circuit Defense`; one canvas rendered at `960x600`; page errors `0`; console errors `0`.
+- Screenshot inspection: `tester-track-final-2026-12-09.png` was visually inspected.
+  - Actual: the center track turn around `(480,300)` is continuous, with no visible dark rectangular interruption or gap.
+- Cleanup: stopped the temporary server and confirmed port `8000` is clear.
+
+### Final result
+
+- Syntax check: passed.
+- HTTP/page load: passed.
+- Canvas rendering: passed.
+- Page and console errors: none.
+- Center track continuity: passed by fresh screenshot inspection.

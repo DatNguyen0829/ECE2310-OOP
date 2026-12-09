@@ -24,10 +24,27 @@ class GameScene extends Phaser.Scene {
   drawBoard() {
     this.add.rectangle(480, 300, 960, 600, 0x0b1830);
     const graphics = this.add.graphics();
-    graphics.lineStyle(42, 0x263859).beginPath(); graphics.moveTo(this.path[0].x, this.path[0].y);
-    this.path.slice(1).forEach(point => graphics.lineTo(point.x, point.y)); graphics.strokePath();
-    graphics.lineStyle(3, 0x6e86b4).beginPath(); graphics.moveTo(this.path[0].x, this.path[0].y);
-    this.path.slice(1).forEach(point => graphics.lineTo(point.x, point.y)); graphics.strokePath();
+    // Build each track layer from filled axis-aligned segments and circles
+    // instead of a stroked polyline. Phaser's mitered inside-corner join can
+    // expose a background-colored block at the sharp center turn; this filled
+    // geometry overlaps every join without changing the movement waypoints.
+    const drawContinuousTrack = (color, width) => {
+      const radius = width / 2;
+      graphics.fillStyle(color, 1);
+      for (let index = 1; index < this.path.length; index += 1) {
+        const start = this.path[index - 1];
+        const end = this.path[index];
+        if (start.y === end.y) {
+          graphics.fillRect(Math.min(start.x, end.x), start.y - radius, Math.abs(end.x - start.x), width);
+        } else if (start.x === end.x) {
+          graphics.fillRect(start.x - radius, Math.min(start.y, end.y), width, Math.abs(end.y - start.y));
+        }
+      }
+      this.path.forEach(point => graphics.fillCircle(point.x, point.y, radius));
+    };
+
+    drawContinuousTrack(0x263859, 42);
+    drawContinuousTrack(0x6e86b4, 3);
     this.add.rectangle(920, 460, 58, 58, 0x50e3a4).setStrokeStyle(4, 0xc7ffe9);
     this.add.text(890, 500, 'CORE', { fontSize: '14px', color: '#c7ffe9' });
     this.add.text(15, 70, 'INCOMING BUGS', { fontSize: '14px', color: '#ff9db2' });
@@ -36,7 +53,7 @@ class GameScene extends Phaser.Scene {
 
   createHud() {
     this.hud = this.add.text(18, 16, '', { fontSize: '18px', color: '#e9f1ff', lineSpacing: 5 });
-    this.message = this.add.text(480, 300, '', { fontSize: '30px', color: '#ffffff', align: 'center', fontStyle: 'bold', backgroundColor: '#0b1830', padding: { x: 16, y: 10 } }).setOrigin(0.5);
+    this.message = this.add.text(480, 300, '', { fontSize: '30px', color: '#ffffff', align: 'center', fontStyle: 'bold', backgroundColor: '#0b1830', padding: { x: 16, y: 10 } }).setOrigin(0.5).setVisible(false);
     this.restart = this.add.text(480, 355, 'RESTART', { fontSize: '18px', color: '#71d9ff', backgroundColor: '#142a4c', padding: { x: 12, y: 8 } })
       .setOrigin(0.5).setInteractive({ useHandCursor: true }).setVisible(false);
     this.restart.on('pointerdown', () => this.scene.restart()); this.updateHud();
@@ -119,7 +136,7 @@ class GameScene extends Phaser.Scene {
 
   endGame(won) {
     if (this.gameOver) return; this.gameOver = true; this.cancelPlacement();
-    this.message.setText(won ? 'SYSTEM SECURED' : 'PROCESSOR CORE LOST'); this.message.setColor(won ? '#68f5b0' : '#ff718f'); this.restart.setVisible(true);
+    this.message.setText(won ? 'SYSTEM SECURED' : 'PROCESSOR CORE LOST').setVisible(true); this.message.setColor(won ? '#68f5b0' : '#ff718f'); this.restart.setVisible(true);
   }
 
   updateHud() {
