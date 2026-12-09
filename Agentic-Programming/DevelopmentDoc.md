@@ -13,37 +13,37 @@ The player's objective is to prevent enemies from reaching the processor core.
 
 The player must:
 
-    1. Observe enemies moving along the path.
+    - Observe enemies moving along the path.
 
-    2. Place towers in legal locations.
+    - Place towers in legal locations.
 
-    3. Spend energy credits carefully.
+    - Spend energy credits carefully.
 
-    4. Allow towers to automatically target and attack enemies.
+    - Allow towers to automatically target and attack enemies.
 
-    5. Survive all three waves.
+    - Survive all three waves.
 
 The game should display:
 
-    1. The map and enemy path
+    - The map and enemy path
 
-    2. Active enemies
+    - Active enemies
 
-    3. Player towers
+    - Player towers
 
-    4. Tower attack effects
+    - Tower attack effects
 
-    5. Processor health
+    - Processor health
 
-    6. Energy credits
+    - Energy credits
 
-    7. Current wave number
+    - Current wave number
 
-    8. Number of remaining enemies
+    - Number of remaining enemies
 
-    9. Win or lose message
+    - Win or lose message
 
-    10. Restart option
+    - Restart option
 
 ## Programmer-in-the-Loop with Agents
 

@@ -22,3 +22,8 @@ obj/
 
 # In class directory
 ClassLab/
+
+Agentic-Programming/node_modules/
+Agentic-Programming/*.json
+Agentic-Programming/*.png
+Agentic-Programming/*.log
