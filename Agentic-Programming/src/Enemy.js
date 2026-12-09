@@ -1,14 +1,23 @@
 class Enemy {
-  constructor(scene, points, speed, health) {
+  static TYPES = {
+    bug: { name: 'Bug', health: 40, reward: 10, damage: 1, speed: 78, color: 0xff496c },
+    malware: { name: 'Malware', health: 100, reward: 25, damage: 2, speed: 45, color: 0xb875ff }
+  };
+
+  constructor(scene, points, type = 'bug') {
+    const config = Enemy.TYPES[type] || Enemy.TYPES.bug;
     this.scene = scene;
     this.points = points;
-    this.speed = speed;
-    this.health = health;
-    this.maxHealth = health;
+    this.type = type;
+    this.reward = config.reward;
+    this.processorDamage = config.damage;
+    this.speed = config.speed;
+    this.health = config.health;
+    this.maxHealth = config.health;
     this.segment = 0;
     this.distanceOnSegment = 0;
     this.alive = true;
-    this.body = scene.add.circle(points[0].x, points[0].y, 13, 0xff496c);
+    this.body = scene.add.circle(points[0].x, points[0].y, 13, config.color);
     this.body.setStrokeStyle(2, 0xffb3c1);
     this.healthBar = scene.add.rectangle(points[0].x, points[0].y - 21, 30, 4, 0x55e38e);
   }
@@ -42,8 +51,8 @@ class Enemy {
   }
 
   takeDamage(amount) {
-    if (!this.alive) return;
-    this.health -= amount;
+    if (!this.alive || !Number.isFinite(amount) || amount <= 0) return;
+    this.health = Math.max(0, this.health - amount);
     this.healthBar.width = Math.max(0, 30 * this.health / this.maxHealth);
     if (this.health <= 0) {
       this.alive = false;
@@ -54,6 +63,7 @@ class Enemy {
   }
 
   reachCore() {
+    if (!this.alive) return;
     this.alive = false;
     this.body.destroy();
     this.healthBar.destroy();

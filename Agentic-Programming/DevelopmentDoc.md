@@ -9,41 +9,82 @@ Enemies enter from one side of the map and travel toward the processor core. The
 
 ## Design
 
+### Objective
 The player's objective is to prevent enemies from reaching the processor core.
 
 The player must:
 
-    - Observe enemies moving along the path.
+1. Observe enemies moving along the path.
+2. Place towers in legal locations.
+3. Spend energy credits carefully.
+4. Allow towers to automatically target and attack enemies.
+5. Survive all three waves.
 
-    - Place towers in legal locations.
+### Game Inputs
 
-    - Spend energy credits carefully.
+| Input | Purpose |
+|---|---|
+| Mouse click | Select a tower or place a tower |
+| Mouse movement | Display the selected tower location |
+| Restart button | Restart the game after winning or losing |
+| Escape key | Return to the menu or cancel tower placement |
 
-    - Allow towers to automatically target and attack enemies.
+### Game Outputs
+The game displays:
 
-    - Survive all three waves.
+- The map and enemy path
+- Active enemies
+- Player towers
+- Tower attack effects
+- Processor health
+- Energy credits
+- Current wave number
+- Number of remaining enemies
+- Win or lose message
+- Restart option
 
-The game should display:
+### Failure Conditions
+The program should treat the following as failures:
 
-    - The map and enemy path
+- An enemy becomes stuck and never reaches the processor or exits the map.
+- A tower attacks an enemy outside its range.
+- A tower attacks an enemy after the enemy has been destroyed.
+- The player can place towers on top of the path.
+- The player's energy becomes negative.
+- The processor health becomes negative.
+- The wave manager creates duplicate waves.
+- The restart button leaves old enemies or towers active.
+- The game crashes when an enemy or tower is removed.
 
-    - Active enemies
+### Enemies
 
-    - Player towers
+#### Bug Enemy
 
-    - Tower attack effects
+- Health: 40
+- Reward: 10 energy
+- Damage to processor: 1
+- Description: Fast but fragile enemy
 
-    - Processor health
+#### Malware Enemy
 
-    - Energy credits
+- Health: 100
+- Reward: 25 energy
+- Damage to processor: 2
+- Description: Slow but tanky enemy
 
-    - Current wave number
+### Towers
 
-    - Number of remaining enemies
+#### Pulse Tower
 
-    - Win or lose message
+- Cost: 50 energy
+- Damage: 10
+- Role: inexpensive general-purpose tower
 
-    - Restart option
+#### Cannon Tower
+
+- Cost: 100 energy
+- Damage: 30
+- Role: powerful tower with a slower attack rate
 
 ## Programmer-in-the-Loop with Agents
 
