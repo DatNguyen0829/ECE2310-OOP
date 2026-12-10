@@ -161,3 +161,104 @@
 ### Approval status
 
 - **Approved.** The apparent track artifact is resolved, and the hidden-message fix does not break win/lose messaging, path movement, placement checks, SRP, or the other reviewed gameplay behavior.
+
+## 2026-12-10 — Class-design refactor evaluation
+
+### Scope and evidence
+
+- Read the updated `DevelopmentDoc.md`.
+- Inspected every file in `src/`, `index.html`, and `architecture.puml`.
+- Reviewed inheritance, responsibilities, wave data, game-loop orchestration, and regressions against the documented gameplay rules.
+- Ran `node --check` on every JavaScript source file: passed.
+- Started the local server and loaded the game in Chromium: HTTP 200, one `960x600` canvas, zero page errors, and zero console errors.
+- No product code was modified during this evaluation.
+
+### Passed requirements
+
+- `BugEnemy` and `MalwareEnemy` inherit from `Enemy` and define their distinct statistics while movement, damage handling, defeat detection, and core arrival remain in the base class.
+- `PulseTower` and `CannonTower` inherit from `Tower` and define distinct cost, range, damage, color, and fire-rate values while common targeting, cooldown, attack, and destruction behavior remains in `Tower`.
+- `WaveManager` contains the exact required compositions: wave 1 is 5 Bugs/2 Malware, wave 2 is 7/3, and wave 3 is 8/5.
+- Wave progression is guarded: a new wave cannot start while a spawn queue is pending, after the final wave, during terminal state, or through repeated calls to `startNextWave()`.
+- `TargetingSystem` rejects dead/inactive enemies and rejects targets beyond tower range before an attack is made.
+- `EconomySystem` prevents unaffordable or invalid purchases and clamps energy to a non-negative value; enemy rewards are also non-negative.
+- `GameScene` coordinates initialization, input, placement, spawning, updates, wave transitions, terminal-state checks, and restart-facing state without duplicating subclass behavior.
+- Placement checks reject the path, overlapping towers, out-of-bounds positions, unaffordable towers, and placement after game over.
+- Enemy arrival clamps core health at zero and triggers the lose branch; the final cleared wave triggers the win branch; the HUD exposes both messages and a visible restart control.
+- The UML documents the main inheritance hierarchy and the principal coordinator/system relationships. No broad interface hierarchy exists, so no ISP violation was found.
+- The local runtime smoke check confirms the refactored script order works and Phaser initializes without browser errors.
+
+### Failed or incomplete requirements
+
+- Full gameplay behavior is not runtime-proven in this evaluation. The smoke test only verifies loading and canvas creation; it does not prove all three waves, natural win, natural lose, restart cleanup, or every placement/targeting boundary.
+- The documented `Enemy` properties name `baseDamage`, `pathIndex`, and `isDestroyed`; the implementation uses `processorDamage`, `segment`, and `alive`. The behavior is represented, but the requested class API/property naming is not matched literally.
+- The documented `Tower` properties name `attackCooldown` and `lastAttackTime`; the implementation uses a single `cooldown` timer. This is functionally reasonable, but it does not exactly mirror the stated class design.
+- `HUD.update()` labels the total as `BUGS REMAINING` even though the count includes Malware enemies. This is a user-visible requirement mismatch; it should read `ENEMIES REMAINING`.
+
+### Design concerns
+
+- `GameScene` remains a large coordinator: it owns board rendering, placement geometry, input, wave scheduling, collection cleanup, terminal rules, and HUD updates. This is acceptable for the current small game and aligns with the document, but it is the next likely SRP pressure point.
+- `Tower` is marked abstract in the UML but is not enforced as abstract in JavaScript. It can be instantiated directly if called with a config. This is not currently harmful, but the UML and runtime model are slightly inconsistent.
+- `WaveManager` stores type strings and `GameScene` performs the concrete `BugEnemy`/`MalwareEnemy` construction. The UML currently says `WaveManager` creates those classes, which is inaccurate; the diagram should show `GameScene` creating enemies from the manager’s type queue, or the manager should own a factory.
+- `GameScene` and the domain classes are coupled through scene callbacks (`onEnemyDefeated`, `onEnemyReachedCore`) and global Phaser availability. This is practical for Phaser but makes isolated unit testing harder.
+- `waveTransitioning` is synchronous and is reset before `startNextWave()` returns. It prevents same-call re-entry but does not represent a real transition state.
+
+### Recommended corrections
+
+- Rename `BUGS REMAINING` to `ENEMIES REMAINING`.
+- Either align the implementation names with the documented API (`baseDamage`, `pathIndex`, `isDestroyed`, `attackCooldown`/`lastAttackTime`) or explicitly document the chosen equivalent names.
+- Correct `architecture.puml` so its creation/dependency relationships match the actual implementation, especially `WaveManager` versus `GameScene` enemy construction.
+- Add deterministic browser tests or a test harness for: exact wave counts, enemy movement/reaching the core, in-range and out-of-range targeting, invalid/overlap placement, insufficient energy, win, lose, restart after both outcomes, and cleanup of old objects after restart.
+- Keep a single source of truth for requirements and runtime terminology; update the tester log with observable evidence rather than relying only on static source inspection.
+
+### Approval status
+
+- **Not approved for full implementation completion.** The refactor satisfies the main architecture and most rules, and the app loads cleanly. Full approval is withheld because critical gameplay paths remain runtime-unverified, several class property names diverge from the updated design document, the HUD terminology is inaccurate, and the UML contains a dependency that does not match the implementation.
+
+## 2026-12-10 — Final refactored architecture review
+
+### Scope and evidence
+
+- Re-read the latest `DevelopmentDoc.md`.
+- Reviewed every current JavaScript file in `src/` and `architecture.puml`.
+- Checked the corrected enemy and tower property names, inheritance, WaveManager ownership, HUD terminology, SRP/ISP, UML relationships, and documented gameplay rules.
+- Ran `node --check` on all source files: passed.
+- Ran the local browser smoke test: HTTP 200, one 960x600 canvas, zero page errors, and zero console errors.
+- No product code or UML was modified during this review.
+
+### Passed requirements
+
+- `BugEnemy` and `MalwareEnemy` inherit from `Enemy`; their health, reward, processor damage, speed, and colors match the documented enemy definitions.
+- `PulseTower` and `CannonTower` inherit from `Tower`; their costs, damage, ranges, and cooldown rates preserve the documented roles, with Cannon using the slower fire rate.
+- `Enemy` now exposes the documented `baseDamage`, `pathIndex`, and `isDestroyed` properties. Compatibility aliases do not replace or obscure those required properties.
+- `Tower` now exposes `attackCooldown` and `lastAttackTime` and keeps shared targeting, cooldown, and attack behavior in the base class.
+- `WaveManager` owns the exact three wave compositions, spawn queue, spawn timing, enemy creation, progression, and final-wave readiness. `GameScene` delegates wave updates to it.
+- `TargetingSystem` rejects destroyed/inactive enemies and targets outside tower range before an attack.
+- `EconomySystem` prevents unaffordable purchases, rejects invalid costs, rewards energy safely, and prevents negative energy.
+- The HUD now labels the count `ENEMIES REMAINING`, matching the requirement even when Malware enemies are present.
+- Placement validation still rejects path, overlap, out-of-bounds, unaffordable, invalid, and post-terminal placements. Escape cancellation remains implemented.
+- Core health and energy are clamped non-negative; the 25-health starting core makes the documented lose condition reachable against the maximum 29 damage from the three waves.
+- Win, lose, and visible restart behavior remain implemented. Restart uses `this.scene.restart()`.
+- The inheritance hierarchy in `architecture.puml` is correct. The UML relationship `WaveManager ..> BugEnemy/MalwareEnemy : creates from specs` now matches `WaveManager.createNextEnemy()`.
+- SRP is acceptable for this project scope: enemy and tower subclasses hold statistics, base classes hold shared behavior, systems handle targeting/economy/HUD, WaveManager handles waves, and GameScene coordinates the scene.
+- No ISP violation is present; the project does not define broad interfaces that force unrelated methods onto subclasses.
+
+### Failed or incomplete requirements
+
+- The documented `Tower` property is `range`, while the implementation and UML use `rangeValue`. Range behavior is correct, but the public class design does not match that property name literally.
+- Full natural three-wave win and lose flows, restart cleanup after populated gameplay, and every targeting/placement boundary remain runtime-unverified in this final pass. The browser check was a smoke test only.
+- `WaveManager.startNextWave()` itself does not receive or inspect the active-enemy collection, so a direct external call during an active wave could start another wave once the spawn queue is empty. `GameScene` calls it in the normal progression path only after enemies are cleared; no duplicate-wave failure was observed in the smoke test.
+
+### Design concerns
+
+- `GameScene` remains a broad coordinator for rendering, input, placement geometry, global rules, and scene updates. This is acceptable for the current scope but is the primary future SRP pressure point.
+- The Phaser scene callbacks keep domain objects coupled to `GameScene`, which makes isolated unit testing less convenient but is practical for this small browser game.
+- The UML is substantially accurate. It documents `rangeValue`, matching the source, but that also exposes the remaining mismatch with the development document’s `range` property.
+
+### Remaining runtime limitations
+
+- The smoke test proves loading and initialization only; it does not prove exact wave completion, natural win, natural lose, out-of-range targeting, duplicate-wave prevention under direct misuse, or restart cleanup with active objects.
+- These scenarios should remain explicit tester-agent follow-up cases with observable state transitions or screenshots.
+
+### Approval status
+
+- **Not approved for full implementation completion.** The corrected architecture, property names, WaveManager ownership, HUD label, inheritance, and UML relationships pass source review, and the application loads cleanly. Full approval remains pending deterministic end-to-end gameplay evidence and alignment of the remaining `range`/`rangeValue` API name (plus stronger direct duplicate-wave guarding if that API is externally callable).

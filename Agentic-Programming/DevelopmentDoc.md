@@ -56,6 +56,18 @@ The program should treat the following as failures:
 - The restart button leaves old enemies or towers active.
 - The game crashes when an enemy or tower is removed.
 
+### Waves
+
+The game contains three waves:
+
+| Wave | Bug enemies | Malware enemies |
+|---|---:|---:|
+| 1 | 5 | 2 |
+| 2 | 7 | 3 |
+| 3 | 8 | 5 |
+
+A new wave begins only after all enemies from the previous wave have either been destroyed or reached the processor.
+
 ### Enemies
 
 #### Bug Enemy
@@ -84,7 +96,100 @@ The program should treat the following as failures:
 
 - Cost: 100 energy
 - Damage: 30
-- Role: powerful tower with a slower attack rate
+- Role: powerful tower with a slower attack rate and smaller range
+
+### Class Design
+
+The project design will be implement via these listed main classes:
+
+| Class | Responsibility |
+|---|---|
+| `Enemy` | Stores enemy health, speed, position, and path movement |
+| `BugEnemy` | Defines the behavior of the faster basic enemy |
+| `MalwareEnemy` | Defines the behavior of the stronger slower enemy |
+| `Tower` | Stores common tower properties and attack behavior |
+| `PulseTower` | Defines Pulse Tower statistics |
+| `CannonTower` | Defines Cannon Tower statistics |
+| `WaveManager` | Creates and tracks enemy waves |
+| `TargetingSystem` | Finds valid targets within tower range |
+| `EconomySystem` | Manages energy credits and purchases |
+| `HUD` | Displays health, energy, wave, and game messages |
+| `GameScene` | Coordinates game objects and the game loop |
+
+Note that `PulseTower` and `CannonTower` will inherit from the base class `Tower`, and similarly, 
+`BugEnemy` and `MalwareEnemy` will inherit from the base class `Enemy`.
+
+#### Base `Tower` Class
+
+The `Tower` class represents common behavior shared by all towers.
+
+Properties:
+
+- `x` and `y` position
+- `cost`
+- `range`
+- `damage`
+- `attackCooldown`
+- `lastAttackTime`
+
+#### `PulseTower` Class
+
+`PulseTower` inherits from `Tower` and provides the statistics for the basic tower.
+
+- Lower cost
+- Moderate range
+- Moderate damage
+- Faster attack cooldown
+
+#### `CannonTower` Class
+
+`CannonTower` inherits from `Tower` and provides the statistics for the stronger tower.
+
+- Higher cost
+- Short range
+- Higher damage
+- Slower attack cooldown
+
+#### Base `Enemy` Class
+
+The `Enemy` class represents behavior shared by all enemies.
+
+Properties:
+
+- `health`
+- `maxHealth`
+- `speed`
+- `reward`
+- `baseDamage`
+- `pathIndex`
+- `isDestroyed`
+
+#### `BugEnemy` Class
+
+`BugEnemy` inherits from `Enemy` and represents the faster, weaker enemy.
+
+#### `MalwareEnemy` Class
+
+`MalwareEnemy` inherits from `Enemy` and represents the slower, stronger enemy.
+
+Each subclass should primarily define its own statistics. Movement, health reduction, defeat detection, and base damage should remain in the base `Enemy` class unless the behavior is genuinely different.
+
+The same principle applies to towers: `PulseTower` and `CannonTower` should define their differences without duplicating the common targeting and cooldown logic from `Tower`.
+
+### Game Loop
+
+1. The player starts the game.
+2. The game initializes the map, processor, energy, and wave manager.
+3. The wave manager spawns enemies.
+4. Enemies move along the path.
+5. The player places towers.
+6. Towers request valid targets from the targeting system.
+7. Towers attack enemies within range.
+8. Destroyed enemies reward energy.
+9. Enemies reaching the processor reduce processor health.
+10. The game checks for victory or defeat.
+11. The next wave begins if appropriate.
+12. The game displays a victory or defeat screen.
 
 ## Programmer-in-the-Loop with Agents
 

@@ -1,5 +1,48 @@
 # Developer Agent Log
 
+## 2026-12-10 — Evaluator follow-up: class names, HUD, and wave ownership
+
+- Aligned `Enemy` with `DevelopmentDoc.md` by making `baseDamage`, `pathIndex`, and `isDestroyed` the primary properties. Compatibility accessors preserve the existing `processorDamage`, `segment`, and `alive` call sites.
+- Aligned `Tower` with the documented `attackCooldown` and `lastAttackTime` properties. The legacy `cooldown` name remains an accessor for compatibility.
+- Changed the HUD label from `BUGS REMAINING` to `ENEMIES REMAINING`, since both enemy subclasses are counted.
+- Made `WaveManager` create enemy instances from its wave specifications and own spawn timing, inter-wave delay, current-wave progression, and win-ready state. `GameScene` now delegates wave progression and spawning through `WaveManager` while retaining coordination of rendering, placement, callbacks, and object updates.
+- Corrected `architecture.puml` to show the documented responsibilities and updated properties.
+
+Validation:
+
+- Ran `node --check` on every JavaScript file in `src/`; all passed.
+- Ran a local browser smoke test: HTTP 200, one 960x600 canvas, and no page or console errors.
+
+Assumptions:
+
+- `WaveManager.update()` receives the active enemy list and scene because Phaser object construction must occur in the live scene; the manager still owns wave specifications, queue state, spawn timing, and progression.
+- Compatibility aliases are retained so existing targeting, HUD, and terminal callbacks do not change gameplay behavior.
+
+## 2026-12-10 — Class-design architecture refactor
+
+- Read the updated `DevelopmentDoc.md` and refactored the game around the required class design while preserving the existing path, placement, attack, terminal-state, restart, and local-Phaser behavior.
+- Added `Enemy` as the shared base class with `BugEnemy` and `MalwareEnemy` subclasses. Shared movement, damage, defeat, and processor-reach behavior remains in `Enemy`; subclasses provide their statistics.
+- Added `Tower` as the shared base class with `PulseTower` and `CannonTower` subclasses. Shared cooldown, target attack, effect, and cleanup behavior remains in `Tower`; subclasses provide their statistics.
+- Added `WaveManager` with the exact three compositions: Wave 1 (5 Bug, 2 Malware), Wave 2 (7 Bug, 3 Malware), and Wave 3 (8 Bug, 5 Malware). It owns wave progression and the spawn queue, preventing duplicate waves.
+- Added `TargetingSystem` for alive, active, in-range target selection; `EconomySystem` for non-negative energy, purchases, and rewards; and `HUD` for health, energy, wave, remaining-enemy, win/lose, and restart UI.
+- Reduced `GameScene` to coordination: board/path rendering, input and legal placement, object updates, callbacks, and game-loop state transitions.
+- Updated `index.html` script order so dependencies load before `GameScene`; added `architecture.puml` as the UML class diagram for the refactored architecture.
+- Files changed: `src/Enemy.js`, `src/Tower.js`, `src/WaveManager.js`, `src/TargetingSystem.js`, `src/EconomySystem.js`, `src/HUD.js`, `src/GameScene.js`, `index.html`, `architecture.puml`, and this log.
+
+Assumptions:
+
+- The existing sequential spawn order (all Bugs followed by all Malware in each wave) is acceptable because the requirement specifies composition, not interleaving.
+- `TargetingSystem` remains stateless and is called by `Tower`; this keeps targeting policy separate without introducing unnecessary scene coupling.
+- The existing 25-point starting core health is retained so the documented lose condition remains reachable during an undefended run.
+
+Validation and manual checks:
+
+- Ran `node --check` on every JavaScript file in `src/`; all passed.
+- Started the local server and ran a short Chromium smoke test: HTTP 200, title `Circuit Defense`, `960x600` canvas, and zero page/console errors.
+- Confirmed the new files are included before `GameScene` in `index.html`.
+- Confirmed the exact wave compositions are represented in `WaveManager` and subclass constructors hold the distinct enemy/tower statistics.
+- Full natural win/lose playthrough was intentionally not run; the requested focused validation was syntax checking plus a short smoke test.
+
 ## 2026-12-09 — Lose-condition balance follow-up
 
 - Read the latest `DevelopmentDoc.md`, evaluator log, and tester log.
@@ -57,3 +100,11 @@ Manual checks:
 - Fixed `src/GameScene.js` by hiding `message` during normal play and revealing it only inside `endGame()` after assigning the win/lose text. The continuous filled track rendering remains in place as the robust join treatment.
 - Preserved the exact waypoint data and all gameplay/placement behavior.
 - Validation: all four source files passed `node --check`; a fresh Chromium screenshot `track-center-final-2026-12-09.png` showed a continuous center turn; browser load returned HTTP 200 with one canvas and no page or console errors.
+
+## 2026-12-10 - Tower range API alignment
+
+- Made the documented numeric `range` property canonical in `src/Tower.js`.
+- Renamed the Phaser visual display object to `rangeIndicator` so it no longer conflicts with the Tower API.
+- Updated `src/TargetingSystem.js` to use `tower.range` for range checks.
+- Removed the obsolete `rangeValue` implementation usage without changing tower behavior or placement rules.
+- Validation: all source files passed `node --check`; a short local Chromium smoke test returned HTTP 200 with one canvas and no page or console errors.
